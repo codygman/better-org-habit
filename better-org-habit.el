@@ -662,7 +662,6 @@ Each category must be a plist with fields :name (string, category name),
 	  (setq should-exit t))))
     streak))
 
-
 (defun hq-update-quest-progress ()
   "Update quest progress based on current habit streaks."
   (interactive)
@@ -670,8 +669,8 @@ Each category must be a plist with fields :name (string, category name),
   (with-current-buffer "*Org Agenda*"
     (save-excursion
       (goto-char (point-min))
-        (unless (get-text-property (point) 'org-habit-p)
-	  (org-agenda-next-item 1))
+      (unless (get-text-property (point) 'org-habit-p)
+	(org-agenda-next-item 1))
       (while (not (eobp))
         (when (get-text-property (point) 'org-habit-p)
           (let* ((marker (get-text-property (point) 'org-hd-marker))
@@ -682,26 +681,17 @@ Each category must be a plist with fields :name (string, category name),
               (with-current-buffer (marker-buffer marker)
                 (save-excursion
                   (goto-char (marker-position marker))
-                  (setq habit-name (org-no-properties (org-get-heading t t t t)))))
-              (save-excursion
-                (end-of-line)
-                (when (re-search-backward "\\[🔥 \\([0-9]+\\)\\]" (line-beginning-position) t)
-                  (setq habit-streak (string-to-number (match-string 1)))
-                  (when (re-search-backward "\\([○●◎]+\\)" (line-beginning-position) t)
-                    (setq habits-state (buffer-substring-no-properties
-                                        (match-beginning 1)
-                                        (match-end 1))))
-                  (when (and habit-name habit-streak)
-                    (puthash habit-name
-                             (list
-			      (cons habit-streak (or habits-state ""))
-			      ;; TODO add marker for org heading here
-			      ;; can get marker from agenda item with
-			      ;; (get-text-property (point) 'org-hd-marker)
-			      ;; oh but we already have it, just need to store it
-			      marker
-			      )
-                             habit-stats))))))
+                  (setq habit-name (org-no-properties (org-get-heading t t t t)))
+		  (org-habit-stats-update-properties)
+		  (setq habit-streak (org-entry-get nil "Current_Streak" t))
+		  ;; TODO remove habits-state as we no longer use it to calculate streaks, leaving now in case callers depend on order
+		  (setq habits-state "")
+		  (puthash habit-name
+                           (list
+			    (cons habit-streak (or habits-state ""))
+			    marker
+			    )
+                           habit-stats)))))
           (if (save-excursion (progn (forward-line 1) (eobp)))
 	      (forward-line 1)
 	    (org-agenda-next-item 1))))))
@@ -710,8 +700,8 @@ Each category must be a plist with fields :name (string, category name),
       (let* ((habits (plist-get quest :habits))
              (required (plist-get quest :required))
              (current-progress 0))
-          (setq current-progress
-                (hq-calculate-combined-streak habits habit-stats (plist-get quest :required)))
+        (setq current-progress
+              (hq-calculate-combined-streak habits habit-stats (plist-get quest :required)))
         (setf (plist-get quest :progress) current-progress))))
   (hq-save-data))
 
