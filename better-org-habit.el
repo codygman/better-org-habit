@@ -15,7 +15,6 @@
 ;; Consider how to fix this without requiring a specific font to be set globally in Emacs.
 
 (require 'better-org-habit-custom)
-(require 'better-org-habit-stats)
 
 (require 'org)
 (require 'org-agenda)
