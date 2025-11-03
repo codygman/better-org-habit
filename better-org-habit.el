@@ -628,39 +628,6 @@ Each category must be a plist with fields :name (string, category name),
 	    (list scheduled sr-days deadline dr-days closed-dates sr-type)))))
 
 
-(defun hq-calculate-combined-streak (habits habit-stats required-days)
-  "Calculate the number of consecutive days all habits were completed."
-  (let ((streaks '()))
-    (dolist (habit habits)
-      (let ((habit-data (gethash habit habit-stats)))
-	(if habit-data
-	    (let* ((combined-streak 0)
-		   (max-days-to-consider required-days) ;; TODO parse this from quest max
-		   (pom (nth 1 habit-data))
-		   (my-habit-data (my/org-habit-parse-todo max-days-to-consider pom))
-		   (habit-finishes (nth 4 my-habit-data))
-		   (repeat-len (nth 1 my-habit-data))
-		   (max-repeat-len (or (nth 3 my-habit-data) repeat-len)))
-	      (push (my/calculate-streak max-repeat-len habit-finishes) streaks)
-	  0)))) (car (sort streaks))))
-
-(defun my/calculate-streak (max-finish-gap habit-finish-dates)
-  (let* ((finished-dates (sort habit-finish-dates :reverse t)) ;; we depend on largest/latest date first
-	(current-day (time-to-days (current-time)))
-	(streak 0)
-	(should-exit nil)
-	(last-date nil))
-    (while (and (not should-exit) (> (length finished-dates) 0))
-      (if (not last-date)
-	  (setq last-date current-day))
-
-      (let ((finish-date (pop finished-dates)))
-	(if (not (> (- last-date finish-date) max-finish-gap))
-	    (progn
-	      (setq streak (1+ streak))
-	      (setq last-date finish-date))
-	  (setq should-exit t))))
-    streak))
 
 (defun hq-update-quest-progress ()
   "Update quest progress based on current habit streaks."
