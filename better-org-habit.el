@@ -683,7 +683,8 @@ Each category must be a plist with fields :name (string, category name),
                   (goto-char (marker-position marker))
                   (setq habit-name (org-no-properties (org-get-heading t t t t)))
 		  (org-habit-stats-update-properties)
-		  (setq habit-streak (org-entry-get nil "Current_Streak" t))
+		  (setq habit-streak
+			(org-entry-get nil "Current_Streak" t))
 		  ;; TODO remove habits-state as we no longer use it to calculate streaks, leaving now in case callers depend on order
 		  (setq habits-state "")
 		  (puthash habit-name
@@ -692,16 +693,29 @@ Each category must be a plist with fields :name (string, category name),
 			    marker
 			    )
                            habit-stats)))))
-          (if (save-excursion (progn (forward-line 1) (eobp)))
-	      (forward-line 1)
-	    (org-agenda-next-item 1))))))
+	  (let ((previous-point (point)))
+	    (org-agenda-next-item 1)
+	    (if (= previous-point (point))
+		(progn
+		  ;; (message "this is the last item, going to end of file to terminate")
+		  (goto-char (point-max)))))))))
   (dolist (quest hq-quests)
     (unless (plist-get quest :completed)
       (let* ((habits (plist-get quest :habits))
              (required (plist-get quest :required))
+	     (habit-streaks nil)
              (current-progress 0))
+	(if (not habits)
+	    (message "this quest should have habits, is syntax correct?: %s" quest))
+	(dolist (habit habits)
+	  (let ((habit-info (gethash habit habit-stats)))
+	    (if habit-info
+		(push (string-to-number (caar habit-info)) habit-streaks)
+	      ;; (message "no habit-info for %s" habit)
+	      )))
+	;; getting minimum of all streaks should always result in correct behavior I think
         (setq current-progress
-              (hq-calculate-combined-streak habits habit-stats (plist-get quest :required)))
+              (if habit-streaks (apply #'min habit-streaks) 0))
         (setf (plist-get quest :progress) current-progress))))
   (hq-save-data))
 
