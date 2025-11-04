@@ -819,25 +819,6 @@ Each category must be a plist with fields :name (string, category name),
       (when (derived-mode-p 'org-agenda-mode)
         (org-agenda-maybe-redo)))))
 
-(defun org-habit-count-last-streak (state-str)
-  "Count consecutive completed days (●), including incomplete tasks (◎)."
-  (let ((streak 0)
-        (length (length state-str))
-        (has-completed nil))
-    (catch 'break
-      (dotimes (i length)
-        (let ((current-char (aref state-str (- length i 1))))
-          (cond
-           ((char-equal current-char ?◎)
-            (when has-completed
-              (setq streak (1+ streak))))
-           ((char-equal current-char ?●)
-            (setq streak (1+ streak))
-            (setq has-completed t))
-           (t
-            (throw 'break streak))))))
-    streak))
-
 (defun get-property-from-agenda-habit (prop)
   (when (get-text-property (point) 'org-habit-p)
     (get-property-from-agenda-item prop)))
