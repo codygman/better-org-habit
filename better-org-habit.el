@@ -627,8 +627,6 @@ Each category must be a plist with fields :name (string, category name),
 		(setq count (1+ count))))
 	    (list scheduled sr-days deadline dr-days closed-dates sr-type)))))
 
-
-
 (defun hq-update-quest-progress ()
   "Update quest progress based on current habit streaks."
   (interactive)
