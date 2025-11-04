@@ -838,20 +838,26 @@ Each category must be a plist with fields :name (string, category name),
             (throw 'break streak))))))
     streak))
 
+(defun get-property-from-agenda-habit (prop)
+  (when (get-text-property (point) 'org-habit-p)
+    (get-property-from-agenda-item prop)))
+
+(defun get-property-from-agenda-item (prop)
+  (let* ((marker (get-text-property (point) 'org-hd-marker)))
+    (when marker
+      (save-excursion
+	(with-current-buffer (marker-buffer marker)
+	  (org-entry-get nil prop t))))))
+
 (defun org-habit-streak-count ()
   "Display current streak for each habit in org-agenda."
   (goto-char (point-min))
   (while (not (eobp))
-    (when (get-text-property (point) 'org-habit-p)
-      (let* ((marker (get-text-property (point) 'org-hd-marker))
-	     (streak (progn
-		       (when marker
-			 (save-excursion
-			   (with-current-buffer (marker-buffer marker)
-                	     (org-habit-stats-update-properties)
-			     (string-to-number (org-entry-get nil "Current_Streak" t))))))))
+    (org-habit-stats-update-properties)
+    (let ((current-streak (string-to-number
+			   (get-property-from-agenda-habit "Current_Streak"))))
         (end-of-line)
-        (insert (format " [🔥 %d]" streak))))
+        (insert (format " [🔥 %d]" current-streak))))
     (forward-line 1)))
 
 (defun my-find-work-habit ()
