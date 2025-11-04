@@ -580,66 +580,6 @@ Each category must be a plist with fields :name (string, category name),
 (defvar habit-stats (make-hash-table :test 'equal)
   "Hash table for storing habit statistics.")
 
-(defun my/org-habit-parse-todo (maxdays pom)
-  "Parse TODO for habit data."
-  (save-excursion
-        (with-current-buffer (marker-buffer pom)
-          (goto-char (marker-position pom))
-	  (cl-assert (org-is-habit-p (point)))
-	  (let* ((scheduled (org-get-scheduled-time (point)))
-		 (scheduled-repeat (org-get-repeat (org-entry-get (point) "SCHEDULED")))
-		 (end (org-entry-end-position))
-		 (habit-entry (org-no-properties (nth 4 (org-heading-components))))
-		 closed-dates deadline dr-days sr-days sr-type)
-	    (if scheduled
-		(setq scheduled (time-to-days scheduled))
-              (error "Habit %s has no scheduled date" habit-entry))
-	    (unless scheduled-repeat
-              (error "Habit `%s' has no scheduled repeat period" habit-entry))
-	    (setq sr-days (org-habit-duration-to-days scheduled-repeat)
-		  sr-type (progn (string-match "[\\.+]?\\+" scheduled-repeat)
-				 (match-string-no-properties 0 scheduled-repeat)))
-	    (unless (> sr-days 0)
-              (error "Habit %s scheduled repeat period is less than 1d" habit-entry))
-	    (when (string-match "/\\([0-9]+[dwmy]\\)" scheduled-repeat)
-              (setq dr-days (org-habit-duration-to-days
-			     (match-string-no-properties 1 scheduled-repeat)))
-              (if (<= dr-days sr-days)
-		  (error "Habit %s deadline repeat period is less than or equal to scheduled (%s)"
-			 habit-entry scheduled-repeat))
-              (setq deadline (+ scheduled (- dr-days sr-days))))
-	    (org-back-to-heading t)
-	    (let* ((reversed org-log-states-order-reversed)
-		   (search (if reversed 're-search-forward 're-search-backward))
-		   (limit (if reversed end (point)))
-		   (count 0)
-		   (re (format
-			"^[ \t]*-[ \t]+\\(?:State \"%s\".*%s%s\\)"
-			(regexp-opt org-done-keywords)
-			org-ts-regexp-inactive
-			(let ((value (cdr (assq 'done org-log-note-headings))))
-			  (if (not value) ""
-			    (concat "\\|"
-				    (org-replace-escapes
-				     (regexp-quote value)
-				     `(("%d" . ,org-ts-regexp-inactive)
-                                       ("%D" . ,org-ts-regexp)
-                                       ("%s" . "\"\\S-+\"")
-                                       ("%S" . "\"\\S-+\"")
-                                       ("%t" . ,org-ts-regexp-inactive)
-                                       ("%T" . ,org-ts-regexp)
-                                       ("%u" . ".*?")
-                                       ("%U" . ".*?")))))))))
-              (unless reversed (goto-char end))
-              (while (and (< count maxdays) (funcall search re limit t))
-		(push (time-to-days
-                       (org-time-string-to-time
-			(or (match-string-no-properties 1)
-			    (match-string-no-properties 2))))
-                      closed-dates)
-		(setq count (1+ count))))
-	    (list scheduled sr-days deadline dr-days closed-dates sr-type)))))
-
 (defun hq-update-quest-progress ()
   "Update quest progress based on current habit streaks."
   (interactive)
