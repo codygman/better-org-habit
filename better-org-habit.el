@@ -657,13 +657,13 @@ Each category must be a plist with fields :name (string, category name),
 			    (cons habit-streak (or habits-state ""))
 			    marker
 			    )
-                           habit-stats)))))
-	  (let ((previous-point (point)))
-	    (org-agenda-next-item 1)
-	    (if (= previous-point (point))
-		(progn
-		  ;; (message "this is the last item, going to end of file to terminate")
-		  (goto-char (point-max)))))))))
+                           habit-stats))))))
+	(let ((previous-point (point)))
+	  (org-agenda-next-item 1)
+	  (if (= previous-point (point))
+	      (progn
+		;; (message "this is the last item, going to end of file to terminate")
+		(goto-char (point-max))))))))
   (dolist (quest hq-quests)
     (unless (plist-get quest :completed)
       (let* ((habits (plist-get quest :habits))
