@@ -845,11 +845,13 @@ Each category must be a plist with fields :name (string, category name),
   (goto-char (point-min))
   (while (not (eobp))
     (when (get-text-property (point) 'org-habit-p)
-      (let ((streak 0))
-        (save-excursion
-          (when (re-search-forward "\\([○●◎]\\)+" (line-end-position) t)
-            (let ((state-str (match-string 0)))
-              (setq streak (org-habit-count-last-streak state-str)))))
+      (let* ((marker (get-text-property (point) 'org-hd-marker))
+	     (streak (progn
+		       (when marker
+			 (save-excursion
+			   (with-current-buffer (marker-buffer marker)
+                	     (org-habit-stats-update-properties)
+			     (string-to-number (org-entry-get nil "Current_Streak" t))))))))
         (end-of-line)
         (insert (format " [🔥 %d]" streak))))
     (forward-line 1)))
