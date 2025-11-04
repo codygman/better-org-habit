@@ -854,10 +854,10 @@ Each category must be a plist with fields :name (string, category name),
   (goto-char (point-min))
   (while (not (eobp))
     (org-habit-stats-update-properties)
-    (let ((current-streak (string-to-number
-			   (get-property-from-agenda-habit "Current_Streak"))))
+    (let ((current-streak (get-property-from-agenda-habit "Current_Streak"))
+	  (record-streak (get-property-from-agenda-habit "Record_Streak")))
         (end-of-line)
-        (insert (format " [🔥 %d]" current-streak))))
+        (insert (format " [🔥 %s] (record: %s)" current-streak record-streak))))
     (forward-line 1)))
 
 (defun my-find-work-habit ()
