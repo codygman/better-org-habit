@@ -350,6 +350,77 @@ Each category must be a plist with fields :name (string, category name),
     (insert (format "   • Deadline Bonus: ×%.1f\n" deadline-bonus))
     (insert (hq-make-divider ?=) "\n")))
 
+(defun hq-render-character-section (current-level current-xp current-gold)
+  (insert (propertize " CHARACTER " 'face '(:foreground "#5C85D6" :weight bold)) "\n")
+  (insert (format " Level: %d   XP: %d/100   %s   Gold: %d 🪙\n"
+                  current-level (mod current-xp 100)
+                  (hq-progress-bar (mod current-xp 100) 100 20)
+                  current-gold)))
+
+(defun hq-render-title-header-section ()
+  (insert (hq-make-divider ?=) "\n")
+      (insert (hq-make-header "🎮 HABIT QUEST SYSTEM 🎮") "\n")
+      (insert (hq-make-divider ?=) "\n"))
+
+(defun hq-render-daily-bonus-section ()
+  ;; hq-daily-bonus is a global variable
+  (when hq-daily-bonus
+    (insert (hq-make-divider) "\n")
+    (insert (propertize " DAILY BONUS " 'face '(:foreground "#5C85D6" :weight bold)) "\n")
+    (insert (format " Complete: %s\n"
+                    (propertize (plist-get hq-daily-bonus :habit)
+                                'face '(:foreground "#4ECDC4" :weight bold))))
+    (insert (format " Reward: %s\n"
+                    (propertize (format "+%d XP, +%d gold"
+                                        (or (plist-get hq-daily-bonus :xp) 0)
+                                        (or (plist-get hq-daily-bonus :gold) 0))
+                                'face '(:foreground "#4CAF50" :weight bold))))))
+
+(defun hq-render-active-quests-section ()
+  (insert (propertize " ACTIVE QUESTS " 'face '(:foreground "#5C85D6" :weight bold)) "\n")
+  (let ((active-quests 0))
+    (dolist (quest hq-quests)
+      (unless (plist-get quest :completed)
+        (setq active-quests (1+ active-quests))
+        (let* ((name (or (plist-get quest :name) "Unknown Quest"))
+               (progress (or (plist-get quest :progress) 0))
+               (required (or (plist-get quest :required) 1))
+               (progress-percent (if (> required 0)
+                                     (* (/ (float progress) required) 100)
+                                   0.0))
+               (quest-icon (cond
+                            ((>= progress required) "✅")
+                            ((>= progress (/ required 2)) "🔶")
+                            (t "🔷"))))
+          (insert (format " %s %s\n" quest-icon
+                          (propertize name 'face '(:foreground "#4A90E2" :weight bold))))
+          (insert (format "   %d/%d days %s %.1f%%\n"
+                          progress required
+                          (hq-progress-bar progress required 20)
+                          progress-percent))
+          (insert (format "   Reward: %s\n\n"
+                          (propertize (format "+%d XP, +%d gold"
+                                              (or (plist-get quest :reward-xp) 0)
+                                              (or (plist-get quest :reward-gold) 0))
+                                      'face '(:foreground "#4CAF50")))))))
+    (when (zerop active-quests)
+      (insert (propertize " No active quests\n"
+                          'face '(:foreground "#888888" :slant italic))))
+    (insert (hq-make-divider) "\n")
+    (insert (propertize " STORE " 'face '(:foreground "#5C85D6" :weight bold)) "\n")
+    (let ((market-button
+           (propertize " 🏪 OPEN STORE "
+                       'face '(:foreground "white"
+					   :background "#4CAF50"
+					   :weight bold
+					   :box (:line-width 2 :style released-button))
+                       'mouse-face 'highlight
+                       'keymap (let ((map (make-sparse-keymap)))
+                                 (define-key map [mouse-1] 'hq-market)
+                                 map))))
+      (insert " " market-button "\n"))
+    (insert (hq-make-divider ?=) "\n")))
+
 (defun hq-add-quest-info-to-agenda (&optional arg)
   "Add enhanced quest information to the agenda buffer."
   (interactive)
@@ -359,69 +430,11 @@ Each category must be a plist with fields :name (string, category name),
           (current-gold (or hq-gold 0)))
       (goto-char (point-max))
       (insert "\n")
-      (insert (hq-make-divider ?=) "\n")
-      (insert (hq-make-header "🎮 HABIT QUEST SYSTEM 🎮") "\n")
-      (insert (hq-make-divider ?=) "\n")
-      (insert (propertize " CHARACTER " 'face '(:foreground "#5C85D6" :weight bold)) "\n")
-      (insert (format " Level: %d   XP: %d/100   %s   Gold: %d 🪙\n"
-                      current-level (mod current-xp 100)
-                      (hq-progress-bar (mod current-xp 100) 100 20)
-                      current-gold))
-      (when hq-daily-bonus
-        (insert (hq-make-divider) "\n")
-        (insert (propertize " DAILY BONUS " 'face '(:foreground "#5C85D6" :weight bold)) "\n")
-        (insert (format " Complete: %s\n"
-                        (propertize (plist-get hq-daily-bonus :habit)
-                                    'face '(:foreground "#4ECDC4" :weight bold))))
-        (insert (format " Reward: %s\n"
-                        (propertize (format "+%d XP, +%d gold"
-                                            (or (plist-get hq-daily-bonus :xp) 0)
-                                            (or (plist-get hq-daily-bonus :gold) 0))
-                                    'face '(:foreground "#4CAF50" :weight bold)))))
+      (hq-render-title-header-section)
+      (hq-render-character-section current-level current-xp current-gold)
+      (hq-render-daily-bonus-section)
       (insert (hq-make-divider) "\n")
-      (insert (propertize " ACTIVE QUESTS " 'face '(:foreground "#5C85D6" :weight bold)) "\n")
-      (let ((active-quests 0))
-        (dolist (quest hq-quests)
-          (unless (plist-get quest :completed)
-            (setq active-quests (1+ active-quests))
-            (let* ((name (or (plist-get quest :name) "Unknown Quest"))
-                   (progress (or (plist-get quest :progress) 0))
-                   (required (or (plist-get quest :required) 1))
-                   (progress-percent (if (> required 0)
-                                         (* (/ (float progress) required) 100)
-                                       0.0))
-                   (quest-icon (cond
-                                ((>= progress required) "✅")
-                                ((>= progress (/ required 2)) "🔶")
-                                (t "🔷"))))
-              (insert (format " %s %s\n" quest-icon
-                              (propertize name 'face '(:foreground "#4A90E2" :weight bold))))
-              (insert (format "   %d/%d days %s %.1f%%\n"
-                              progress required
-                              (hq-progress-bar progress required 20)
-                              progress-percent))
-              (insert (format "   Reward: %s\n\n"
-                              (propertize (format "+%d XP, +%d gold"
-                                                  (or (plist-get quest :reward-xp) 0)
-                                                  (or (plist-get quest :reward-gold) 0))
-                                          'face '(:foreground "#4CAF50")))))))
-        (when (zerop active-quests)
-          (insert (propertize " No active quests\n"
-                              'face '(:foreground "#888888" :slant italic))))
-        (insert (hq-make-divider) "\n")
-        (insert (propertize " STORE " 'face '(:foreground "#5C85D6" :weight bold)) "\n")
-        (let ((market-button
-               (propertize " 🏪 OPEN STORE "
-                           'face '(:foreground "white"
-                                       :background "#4CAF50"
-                                       :weight bold
-                                       :box (:line-width 2 :style released-button))
-                           'mouse-face 'highlight
-                           'keymap (let ((map (make-sparse-keymap)))
-                                     (define-key map [mouse-1] 'hq-market)
-                                     map))))
-          (insert " " market-button "\n"))
-        (insert (hq-make-divider ?=) "\n")))))
+      (hq-render-active-quests-section))))
 
 (defvar hq-market-discount nil "Current discount in the store (percentage).")
 (defvar hq-market-discount-duration nil "Duration of the current discount.")
@@ -839,7 +852,7 @@ Each category must be a plist with fields :name (string, category name),
 	  (record-streak (get-property-from-agenda-habit "Record_Streak")))
         (end-of-line)
         (insert (format " [🔥 %s] (record: %s)" current-streak record-streak))))
-    (forward-line 1)))
+    (forward-line 1))
 
 (defun my-find-work-habit ()
   "Find the '3+ hours of work' habit in org files and return its data."
