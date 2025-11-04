@@ -608,8 +608,7 @@ Each category must be a plist with fields :name (string, category name),
 		  (puthash habit-name
                            (list
 			    (cons habit-streak (or habits-state ""))
-			    marker
-			    )
+			    marker)
                            habit-stats))))))
 	(let ((previous-point (point)))
 	  (org-agenda-next-item 1)
