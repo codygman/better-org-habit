@@ -880,7 +880,7 @@ Each category must be a plist with fields :name (string, category name),
 
 ;; Hooks and Keybindings
 (add-hook 'org-agenda-finalize-hook 'org-habit-streak-count)
-(add-hook 'org-agenda-finalize-hook 'my-display-work-habit-calendar)
+;; (add-hook 'org-agenda-finalize-hook 'my-display-work-habit-calendar)
 (global-set-key (kbd "C-c q") 'hq-habits-quest-view)
 (global-set-key (kbd "C-c m") 'hq-market)
 
