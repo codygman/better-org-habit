@@ -594,6 +594,7 @@ Each category must be a plist with fields :name (string, category name),
   (interactive)
   (clrhash habit-stats)
   (with-current-buffer "*Org Agenda*"
+  ;; (with-current-buffer "*Org QL View: habits*"
     (save-excursion
       (goto-char (point-min))
       (unless (get-text-property (point) 'org-habit-p)
