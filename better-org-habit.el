@@ -385,11 +385,35 @@ Each category must be a plist with fields :name (string, category name),
                                         (or (plist-get hq-daily-bonus :gold) 0))
                                 'face '(:foreground "#4CAF50" :weight bold))))))
 
+(defun hq-quest-completed-by-name-p (quest-name)
+  (plist-get (hq-quest-by-name quest-name) :completed))
+
+;; (hq-quest-completed-p "Somewhat Serious Salaryman") => nil
+;; (hq-quest-completed-p "Morning Walk starter") => t
+
+(defun hq-quest-by-name (quest-name)
+  (car (seq-filter (lambda (q) (string= quest-name (plist-get q :name))) hq-quests)))
+;; ELISP> (hq-quest-by-name "Feared Job-Hunter")
+;; (:id 10 :name "Feared Job-Hunter" :description "" :depends
+;;      ("Somewhat Serious Salaryman") :habits
+;;      ("submit a job application") :required 7 :progress 0 :completed
+;;      nil :reward-xp 500 :reward-gold 250)
+
+
+(defun hq-all-quest-dependencies-completed-p (quest)
+  "
+  returns t if no :depends property is found
+  "
+  (let ((dependencies (plist-get quest :depends)))
+    (if dependencies
+	(all (lambda (quest-name) (eq (hq-quest-completed-by-name-p quest-name) t)) dependencies)
+      t)))
+
 (defun hq-render-active-quests-section ()
   (insert (propertize " ACTIVE QUESTS " 'face '(:foreground "#5C85D6" :weight bold)) "\n")
   (let ((active-quests 0))
     (dolist (quest hq-quests)
-      (unless (plist-get quest :completed)
+      (unless (or (plist-get quest :completed) (not(hq-all-quest-dependencies-completed-p quest)))
         (setq active-quests (1+ active-quests))
         (let* ((name (or (plist-get quest :name) "Unknown Quest"))
                (progress (or (plist-get quest :progress) 0))
