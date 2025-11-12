@@ -206,7 +206,17 @@ Each category must be a plist with fields :name (string, category name),
         org-habit-overdue-glyph ?○
         org-habit-alert-glyph ?○
         org-habit-ready-future-glyph ?○
-        org-habit-today-glyph ?◎
+        org-habit-today-glyph ?◎ ;; TODO this causes an issue with org-habit-insert-consistency-graphs
+	;; I don't think it is critical... or wait.. is that why consistency graphs aren't showing up?
+	;; do I care/want consistency graphs with how habits show now?
+	;; minimal repro: (aset (make-string 5 ?\s) 0 9678)
+	;; I thought setting multibyte on make-string to t would fix it but it doesn't
+	;; error is: "Attempt to store non-byte value into unibyte string"
+	;; maybe related/helpful:
+	;; https://github.com/remacs/remacs/issues/499
+	;; http://xahlee.info/emacs/emacs_manual/elisp/Non_002dASCII-in-Strings.html
+	;; Roughly speaking, unibyte strings store raw bytes, while multibyte strings store human-readable text.
+	;; so once it's multibyte then you can't store raw bytes?
         org-habit-completed-glyph ?●
         org-habit-show-done-always-green t))
 
