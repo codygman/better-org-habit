@@ -666,9 +666,19 @@ Each category must be a plist with fields :name (string, category name),
 	      )))
 	;; getting minimum of all streaks should always result in correct behavior I think
         (setq current-progress
-              (if habit-streaks (apply #'min habit-streaks) 0))
+              (if habit-streaks (streaks-progress habit-streaks required) 0))
         (setf (plist-get quest :progress) current-progress))))
   (hq-save-data))
+
+(defun streaks-progress (habit-streaks required)
+  ;; normalize completion to be 1.0 at maximum for each streak
+  ;; then we get the average of all completions
+  (let* ((normalized-streaks-completion
+	  (mapcar (lambda (x)
+		    (min 1.0 (/ x (float required)))) habit-streaks))
+	(total-streak-completion (/ (-sum normalized-streaks-completion) (length habit-streaks))))
+    ;; `(,normalized-streaks-completion ,total-streak-completion)
+    total-streak-completion))
 
 (defun hq-generate-daily-bonus ()
   "Generate a new daily bonus task."
