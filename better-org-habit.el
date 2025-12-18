@@ -304,7 +304,7 @@ Each category must be a plist with fields :name (string, category name),
          (padding (max 0 (- width content-len))))
     (concat content (make-string padding ?\s))))
 
-(defun hq-progress-bar (current max width)
+(defun hq-progress-bar (current max width name)
   "Create a simple ASCII progress bar."
   (let* ((current-val (or current 0))
          (max-val (or max 1))
@@ -344,7 +344,7 @@ Each category must be a plist with fields :name (string, category name),
     (insert (propertize " CHARACTER " 'face '(:foreground "#5C85D6" :weight bold)) "\n")
     (insert (format " Level: %d   XP: %d/100   %s   Gold: %d 🪙\n"
                     hq-level (mod hq-xp 100)
-                    (hq-progress-bar (mod hq-xp 100) 100 20)
+                    (hq-progress-bar (mod hq-xp 100) 100 20 "N/A")
                     hq-gold))
     (insert (hq-make-divider) "\n")
     (insert (propertize " TASK REWARD " 'face '(:foreground "#5C85D6" :weight bold)) "\n")
@@ -363,7 +363,7 @@ Each category must be a plist with fields :name (string, category name),
   (insert (propertize " CHARACTER " 'face '(:foreground "#5C85D6" :weight bold)) "\n")
   (insert (format " Level: %d   XP: %d/100   %s   Gold: %d 🪙\n"
                   current-level (mod current-xp 100)
-                  (hq-progress-bar (mod current-xp 100) 100 20)
+                  (hq-progress-bar (mod current-xp 100) 100 20 "N/A")
                   current-gold)))
 
 (defun hq-render-title-header-section ()
@@ -413,14 +413,14 @@ Each category must be a plist with fields :name (string, category name),
   (insert (propertize " ACTIVE QUESTS " 'face '(:foreground "#5C85D6" :weight bold)) "\n")
   (let ((active-quests 0))
     (dolist (quest hq-quests)
-      (unless (or (plist-get quest :completed) (not(hq-all-quest-dependencies-completed-p quest)))
+      (unless (or (plist-get quest :completed) (not (hq-all-quest-dependencies-completed-p quest)))
         (setq active-quests (1+ active-quests))
         (let* ((name (or (plist-get quest :name) "Unknown Quest"))
                (progress (or (plist-get quest :progress) 0))
+	       (progress-percent (or (plist-get quest :progress-percent) 0))
                (required (or (plist-get quest :required) 1))
-               (progress-percent (if (> required 0)
-                                     (* (/ (float progress) required) 100)
-                                   0.0))
+	       ;; quest-icon turns orange if at least 1/2 required progress is done (seems buggy lol... oh because it uses integer division?
+	       ;; TODO fixme
                (quest-icon (cond
                             ((>= progress required) "✅")
                             ((>= progress (/ required 2)) "🔶")
@@ -429,8 +429,8 @@ Each category must be a plist with fields :name (string, category name),
                           (propertize name 'face '(:foreground "#4A90E2" :weight bold))))
           (insert (format "   %d/%d days %s %.1f%%\n"
                           progress required
-                          (hq-progress-bar progress required 20)
-                          progress-percent))
+                          (hq-progress-bar (* progress-percent 100) 100 20 name)
+                          (* progress-percent 100)))
           (insert (format "   Reward: %s\n\n"
                           (propertize (format "+%d XP, +%d gold"
                                               (or (plist-get quest :reward-xp) 0)
@@ -666,11 +666,16 @@ Each category must be a plist with fields :name (string, category name),
 	      )))
 	;; getting minimum of all streaks should always result in correct behavior I think
         (setq current-progress
-              (if habit-streaks (streaks-progress habit-streaks required) 0))
-        (setf (plist-get quest :progress) current-progress))))
+              (if habit-streaks (apply #'min habit-streaks) 0))
+        (setq current-progress-percent
+              (if habit-streaks (streaks-progress habit-streaks required habits) 0))
+        (setf (plist-get quest :progress) current-progress)
+	(setf (plist-get quest :progress-percent) current-progress-percent))))
   (hq-save-data))
 
-(defun streaks-progress (habit-streaks required)
+;; note habits is here to make it easy to debug things by tracing this function providing nice output like
+;; 1 -> (streaks-progress (0) 3 ("shower"))
+(defun streaks-progress (habit-streaks required habits)
   ;; normalize completion to be 1.0 at maximum for each streak
   ;; then we get the average of all completions
   (let* ((normalized-streaks-completion
