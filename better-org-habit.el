@@ -429,6 +429,8 @@ Each category must be a plist with fields :name (string, category name),
                           (propertize name 'face '(:foreground "#4A90E2" :weight bold))))
           (insert (format "   %d/%d days %s %.1f%%\n"
                           progress required
+			  ;; TODO is this strictly accurate.. it allows completing only habit 1 of 2 habits for example
+			  ;; maybe fine if the completion doesn't depend on progress-percent and instead on progress that makes sure minimum of entire set of habits >= required
                           (hq-progress-bar (* progress-percent 100) 100 20 name)
                           (* progress-percent 100)))
           (insert (format "   Reward: %s\n\n"
@@ -831,11 +833,16 @@ Each category must be a plist with fields :name (string, category name),
 	(with-current-buffer (marker-buffer marker)
 	  (org-entry-get nil prop t))))))
 
+;; TODO this slows down normal agenda stuff a ton... need to only do this when on a quest or something?
 (defun org-habit-streak-count ()
   "Display current streak for each habit in org-agenda."
   (goto-char (point-min))
   (while (not (eobp))
-    (org-habit-stats-update-properties)
+    ;; TODO this needs to go to the habit itself in the file using
+    ;; org-hd-marker like get-property-from-agenda-item
+    ;; until then leave it commented out and depend on todo state change hooks
+    ;; keeping things in sync
+    ;; (org-habit-stats-update-properties)
     (let ((current-streak (get-property-from-agenda-habit "Current_Streak"))
 	  (record-streak (get-property-from-agenda-habit "Record_Streak")))
         (end-of-line)
